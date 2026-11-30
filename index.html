@@ -18,6 +18,10 @@
 <body>
 <canvas id="game"></canvas>
 <div id="rotate"><div class="ic">🔄</div><div class="t">请横屏体验</div><div class="s">旋转手机至横屏方向</div></div>
+<!-- 不蒜子访客统计（免费、无需注册，统计 PV/UV） -->
+<span id="busuanzi_container_site_pv" style="display:none">总访问量<span id="busuanzi_value_site_pv"></span>次</span>
+<span id="busuanzi_container_site_uv" style="display:none">访客数<span id="busuanzi_value_site_uv"></span>人次</span>
+<script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script>
 // ============================================================
 // 泥泥狗的战斗 —— 微信小游戏 · 横屏全屏版
@@ -133,6 +137,19 @@ try { guideSeen = !!localStorage.getItem(GUIDE_KEY); } catch(e){}
 const saveProgress = () => { try{ localStorage.setItem(SAVE_KEY, String(maxCleared)); }catch(e){} };
 const saveDex = () => { try{ localStorage.setItem(DEX_KEY, JSON.stringify(dexSeen)); }catch(e){} };
 const saveGuide = () => { try{ localStorage.setItem(GUIDE_KEY, '1'); }catch(e){} };
+
+/* ---------- 访问统计（本机打开次数 / 首次访问日期） ---------- */
+const STAT_OPEN_KEY = 'shouling_stat_opens', STAT_FIRST_KEY = 'shouling_stat_first';
+let statOpens = 0, statFirst = '';
+try { statOpens = parseInt(localStorage.getItem(STAT_OPEN_KEY)) || 0; } catch(e){}
+try { statFirst = localStorage.getItem(STAT_FIRST_KEY) || ''; } catch(e){}
+statOpens++;
+try { localStorage.setItem(STAT_OPEN_KEY, String(statOpens)); } catch(e){}
+if(!statFirst){
+  const d = new Date();
+  statFirst = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  try{ localStorage.setItem(STAT_FIRST_KEY, statFirst); }catch(e){}
+}
 
 /* ---------- 音效/BGM（HTML5 Audio 播放本地 wav） ---------- */
 const Sfx = {
@@ -662,7 +679,14 @@ function renderMap(){
   ctx.fillStyle='rgba(232,195,106,.08)'; ctx.fillRect(0,BH-1,BW,1);
   // 标题
   fillText('泥 泥 狗 的 战 斗', BW/2, 30, '#E8C36A', 22, 'center', true);
-  fillText('太昊陵五章 · 每章解锁一位神兽', BW/2, 52, '#9a8a6e', 11, 'center');
+  // 副标题：本机打开次数 + 在线访问统计（HTML 部署版读取不蒜子，小程序端自动降级为空）
+  let onlineTxt = '';
+  try{
+    const pvEl = document.getElementById('busuanzi_value_site_pv');
+    const uvEl = document.getElementById('busuanzi_value_site_uv');
+    if(pvEl && pvEl.textContent && uvEl && uvEl.textContent) onlineTxt = ' · 总访问 '+pvEl.textContent+' 次 · '+uvEl.textContent+' 人';
+  }catch(e){}
+  fillText('太昊陵五章 · 每章解锁一位神兽 · 本机已打开 '+statOpens+' 次'+onlineTxt, BW/2, 52, '#9a8a6e', 11, 'center');
   // 图鉴按钮（右上）
   mapNodes=[]; dexBtns=[];
   drawBtn(BW-74, 26, '图鉴', 'openDex');
