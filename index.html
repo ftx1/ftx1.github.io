@@ -1371,6 +1371,18 @@ function onTap(clientX, clientY){
   if(!audioStarted){ audioStarted = true; Sfx.startBgm(); }
   handleTap(clientX, clientY);
 }
+/* 窗口尺寸变化自适应：重新计算尺寸 + 重新布局 */
+function applyResize(){
+  ww = window.innerWidth; wh = window.innerHeight;
+  dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(ww * dpr);
+  canvas.height = Math.round(wh * dpr);
+  canvas.style.width = ww + 'px';
+  canvas.style.height = wh + 'px';
+  BW = ww; BH = wh - HUD_H; S = BH / 640;
+  if(currentChapter >= 0){ loadLevel(currentChapter); generateDeco(); }
+  if(state==='wave' || state==='prepare'){ towers=[]; enemies=[]; projs=[]; fx=[]; state='prepare'; prepareTimer=8; }
+}
 function init(){
   canvas = document.getElementById('game');
   ctx = canvas.getContext('2d');
@@ -1384,6 +1396,8 @@ function init(){
   state = guideSeen ? 'map' : 'intro';   // 新用户先看背景介绍
   // 页面生命周期：进入前台续播音乐、切后台/退出停播
   document.addEventListener('visibilitychange', ()=>{ if(document.hidden) Sfx.stopBgm(); else if(audioStarted) Sfx.startBgm(); });
+  window.addEventListener('resize', applyResize);
+  window.addEventListener('orientationchange', applyResize);
   canvas.addEventListener('pointerdown', e => { e.preventDefault(); onTap(e.clientX, e.clientY); });
   loadAssets().then(()=>{ requestAnimationFrame(loop); });
 }
