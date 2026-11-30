@@ -18,10 +18,6 @@
 <body>
 <canvas id="game"></canvas>
 <div id="rotate"><div class="ic">🔄</div><div class="t">请横屏体验</div><div class="s">旋转手机至横屏方向</div></div>
-<!-- 不蒜子访客统计（免费、无需注册，统计 PV/UV，仅 http/https 生效） -->
-<span id="busuanzi_container_site_pv" style="display:none">总访问量<span id="busuanzi_value_site_pv"></span>次</span>
-<span id="busuanzi_container_site_uv" style="display:none">访客数<span id="busuanzi_value_site_uv"></span>人次</span>
-<script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script>
 // ============================================================
 // 泥泥狗的战斗 —— 微信小游戏 · 横屏全屏版
@@ -149,6 +145,25 @@ if(!statFirst){
   const d = new Date();
   statFirst = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   try{ localStorage.setItem(STAT_FIRST_KEY, statFirst); }catch(e){}
+}
+
+/* 在线访问统计（不蒜子 JSONP 主动拉取：拉取即计数，失败每 5 秒自动重试；小程序端无 document 自动跳过） */
+let onlinePv = '', onlineUv = '', lastStatTry = 0;
+function fetchOnlineStats(){
+  try{
+    if(onlinePv || Date.now()-lastStatTry < 5000) return;
+    lastStatTry = Date.now();
+    const cb = 'BszCb'+Math.floor(Math.random()*1e9);
+    window[cb] = function(d){
+      onlinePv = String(d.site_pv||'');
+      onlineUv = String(d.site_uv||'');
+      try{ delete window[cb]; }catch(e){}
+    };
+    const s = document.createElement('script');
+    s.referrerPolicy = 'no-referrer-when-downgrade';
+    s.src = 'https://busuanzi.ibruce.info/busuanzi?jsonpCallback=' + cb;
+    document.head.appendChild(s);
+  }catch(e){}
 }
 
 /* ---------- 音效/BGM（HTML5 Audio 播放本地 wav） ---------- */
@@ -733,14 +748,11 @@ function renderMap(){
       fillText('未解锁', x+cw/2, y0+chh-16, '#55504a', 11, 'center');
     }
   }
-  // 底部统计栏：本机打开次数 + 在线访问统计（不蒜子，http/https 部署版生效）
-  let onlineTxt = '';
-  try{
-    const pvEl = document.getElementById('busuanzi_value_site_pv');
-    const uvEl = document.getElementById('busuanzi_value_site_uv');
-    if(pvEl && pvEl.textContent && uvEl && uvEl.textContent) onlineTxt = ' · 总访问 '+pvEl.textContent+' 次 · '+uvEl.textContent+' 人';
-  }catch(e){}
-  fillText('本机已打开 '+statOpens+' 次' + onlineTxt, BW/2, BH-12, '#c9b080', 11, 'center');
+  // 底部统计栏：本机打开次数 + 在线访问统计（JSONP 主动拉取，失败每 5 秒自动重试）
+  fetchOnlineStats();
+  let statLine = '本机已打开 '+statOpens+' 次';
+  if(onlinePv && onlineUv) statLine += ' · 总访问 '+onlinePv+' 次 · '+onlineUv+' 人';
+  fillText(statLine, BW/2, BH-12, '#c9b080', 11, 'center');
 }
 let mapRect = {x:0,y:0,w:812,h:323}, mapNodes = [], dexBtns = [];
 
