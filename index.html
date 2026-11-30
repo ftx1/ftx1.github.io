@@ -18,6 +18,10 @@
 <body>
 <canvas id="game"></canvas>
 <div id="rotate"><div class="ic">🔄</div><div class="t">请横屏体验</div><div class="s">旋转手机至横屏方向</div></div>
+<!-- 不蒜子访客统计（免费、无需注册，统计 PV/UV，仅 http/https 生效） -->
+<span id="busuanzi_container_site_pv" style="display:none">总访问量<span id="busuanzi_value_site_pv"></span>次</span>
+<span id="busuanzi_container_site_uv" style="display:none">访客数<span id="busuanzi_value_site_uv"></span>人次</span>
+<script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script>
 // ============================================================
 // 泥泥狗的战斗 —— 微信小游戏 · 横屏全屏版
@@ -729,8 +733,14 @@ function renderMap(){
       fillText('未解锁', x+cw/2, y0+chh-16, '#55504a', 11, 'center');
     }
   }
-  // 底部统计栏：本机打开次数
-  fillText('本机已打开 '+statOpens+' 次', BW/2, BH-12, '#c9b080', 11, 'center');
+  // 底部统计栏：本机打开次数 + 在线访问统计（不蒜子，http/https 部署版生效）
+  let onlineTxt = '';
+  try{
+    const pvEl = document.getElementById('busuanzi_value_site_pv');
+    const uvEl = document.getElementById('busuanzi_value_site_uv');
+    if(pvEl && pvEl.textContent && uvEl && uvEl.textContent) onlineTxt = ' · 总访问 '+pvEl.textContent+' 次 · '+uvEl.textContent+' 人';
+  }catch(e){}
+  fillText('本机已打开 '+statOpens+' 次' + onlineTxt, BW/2, BH-12, '#c9b080', 11, 'center');
 }
 let mapRect = {x:0,y:0,w:812,h:323}, mapNodes = [], dexBtns = [];
 
@@ -1086,6 +1096,7 @@ function renderFinalSummary(){
 }
 let resultBtns=[];
 function renderNewBeast(){
+  if(!newBeast){ backToMap(); return; }   // 防御：state 卡在 newbeast 但数据已清时，自动回首页，避免渲染崩溃冻结
   ctx.fillStyle='rgba(12,10,6,.92)'; ctx.fillRect(0,0,BW,BH);
   const b=DEX_BEASTS[newBeast], spr=SPR.tower[newBeast+'_l1'];
   fillText('新 神 兽 觉 醒', BW/2, 28, '#E8C36A', 20, 'center', true);
@@ -1327,7 +1338,12 @@ function dexTap(x,y){
   }
 }
 function newBeastTap(x,y){
-  for(const b of newBeastBtns) if(inRect(x,y,b) && b.act==='confirm'){ newBeast=null; if(pendingNext>=0) initChapter(pendingNext); return; }
+  for(const b of newBeastBtns) if(inRect(x,y,b) && b.act==='confirm'){
+    newBeast=null;
+    if(pendingNext>=0) initChapter(pendingNext);
+    else backToMap();   // 从"返回地图"路径进来的：确认后真正回首页（否则 state 卡在 newbeast 导致渲染崩溃冻结）
+    return;
+  }
 }
 function resultTap(x,y){
   for(const b of resultBtns) if(inRect(x,y,b)){
